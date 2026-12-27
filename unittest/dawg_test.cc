@@ -107,4 +107,22 @@ TEST_F(DawgTest, TestMatching) {
   EXPECT_TRUE(trie.prefix_in_dawg(space_apos, true));
 }
 
+// Tests that words with the wildcard character can be found in a dawg which
+// contains this character (it was an endless recursion).
+TEST_F(DawgTest, TestWildcard) {
+  UNICHARSET unicharset;
+  unicharset.load_from_file(file::JoinPath(TESTING_DIR, "eng.unicharset").c_str());
+  tesseract::Trie trie(tesseract::DAWG_TYPE_WORD, "wildcard_dawg", NGRAM_PERM, unicharset.size(), 0);
+  for (const char *word : {"ab*", "a*c", "dog"}) {
+    trie.add_word_to_dawg(WERD_CHOICE(word, unicharset));
+  }
+
+  const std::string filename = OutputNameToPath("wildcard.txt");
+  std::ofstream(filename) << "ab*\na*c\ndog\nd*g\n***\n";
+  EXPECT_EQ(0, trie.check_for_words(filename.c_str(), unicharset, true));
+  EXPECT_EQ(2, trie.check_for_words(filename.c_str(), unicharset, false));
+  std::ofstream(filename) << "b**\na*\nd*x\n";
+  EXPECT_EQ(3, trie.check_for_words(filename.c_str(), unicharset, true));
+}
+
 } // namespace tesseract

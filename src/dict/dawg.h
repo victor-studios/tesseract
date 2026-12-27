@@ -288,6 +288,11 @@ protected:
   bool match_words(WERD_CHOICE *word, uint32_t index, NODE_REF node,
                    UNICHAR_ID wildcard) const;
 
+  // Like match_words, but takes the character at the given index literally
+  // even if it is the wildcard.
+  bool match_character(WERD_CHOICE *word, uint32_t index, NODE_REF node,
+                       UNICHAR_ID wildcard) const;
+
   // Recursively iterate over all words in a dawg (see public iterate_words).
   // path holds the nodes on the way from the root to to_explore and is used
   // to refuse cycles in a malformed dawg.

@@ -175,25 +175,30 @@ bool Dawg::match_words(WERD_CHOICE *word, uint32_t index, NODE_REF node,
     this->unichar_ids_of(node, &vec, false);
     for (auto &i : vec) {
       word->set_unichar_id(i.unichar_id, index);
-      if (match_words(word, index, node, wildcard)) {
+      // The character can be the wildcard itself, so don't check for it again.
+      if (match_character(word, index, node, wildcard)) {
         any_matched = true;
       }
     }
     word->set_unichar_id(wildcard, index);
     return any_matched;
-  } else {
-    auto word_end = index == word->length() - 1;
-    auto edge = edge_char_of(node, word->unichar_id(index), word_end);
-    if (edge != NO_EDGE) { // normal edge in DAWG
-      node = next_node(edge);
-      if (word_end) {
-        if (debug_level_ > 1) {
-          word->print("match_words() found: ");
-        }
-        return true;
-      } else if (node != 0) {
-        return match_words(word, index + 1, node, wildcard);
+  }
+  return match_character(word, index, node, wildcard);
+}
+
+bool Dawg::match_character(WERD_CHOICE *word, uint32_t index, NODE_REF node,
+                           UNICHAR_ID wildcard) const {
+  auto word_end = index == word->length() - 1;
+  auto edge = edge_char_of(node, word->unichar_id(index), word_end);
+  if (edge != NO_EDGE) { // normal edge in DAWG
+    node = next_node(edge);
+    if (word_end) {
+      if (debug_level_ > 1) {
+        word->print("match_words() found: ");
       }
+      return true;
+    } else if (node != 0) {
+      return match_words(word, index + 1, node, wildcard);
     }
   }
   return false;
